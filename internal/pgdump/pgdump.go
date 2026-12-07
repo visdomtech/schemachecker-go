@@ -188,27 +188,31 @@ var dumpBoilerplate = map[string]bool{
 // dbEnvConfig holds the DB_* environment variables that configure database
 // provisioning. orcacommon no longer reads environment variables, so this
 // service owns the env mapping and passes a populated postgres.DBConfig.
+// Keep the fields in sync with postgres.DBConfig: a missing field silently
+// stays zero.
 type dbEnvConfig struct {
-	Host                string `env:"HOST"                  envDefault:"localhost"`
-	Port                int    `env:"PORT"                  envDefault:"5432"`
-	User                string `env:"USER"`
-	Password            string `env:"PASSWORD"`
-	Name                string `env:"NAME"`
-	CloudSQLInstance    string `env:"CLOUD_SQL_INSTANCE"`
-	MigrationSchema     string `env:"MIGRATION_SCHEMA"      envDefault:"public"`
-	DatabaseURLTemplate string `env:"URL_TEMPLATE" envDefault:"postgres:tc://[username]:[password]@[host]:[port]/[database_name]"`
+	Host                    string `env:"HOST"                  envDefault:"localhost"`
+	Port                    int    `env:"PORT"                  envDefault:"5432"`
+	User                    string `env:"USER"`
+	Password                string `env:"PASSWORD"`
+	Name                    string `env:"NAME"`
+	CloudSQLInstance        string `env:"CLOUD_SQL_INSTANCE"`
+	MigrationSchema         string `env:"MIGRATION_SCHEMA"      envDefault:"public"`
+	DatabaseURLTemplate     string `env:"URL_TEMPLATE" envDefault:"postgres:tc://[username]:[password]@[host]:[port]/[database_name]"`
+	RebaselineLastMigration string `env:"REBASELINE_LAST_MIGRATION"`
 }
 
 func (c dbEnvConfig) postgresConfig() postgres.DBConfig {
 	return postgres.DBConfig{
-		Host:                c.Host,
-		Port:                c.Port,
-		User:                c.User,
-		Password:            c.Password,
-		Name:                c.Name,
-		CloudSQLInstance:    c.CloudSQLInstance,
-		MigrationSchema:     c.MigrationSchema,
-		DatabaseURLTemplate: c.DatabaseURLTemplate,
+		Host:                    c.Host,
+		Port:                    c.Port,
+		User:                    c.User,
+		Password:                c.Password,
+		Name:                    c.Name,
+		CloudSQLInstance:        c.CloudSQLInstance,
+		MigrationSchema:         c.MigrationSchema,
+		DatabaseURLTemplate:     c.DatabaseURLTemplate,
+		RebaselineLastMigration: c.RebaselineLastMigration,
 	}
 }
 
