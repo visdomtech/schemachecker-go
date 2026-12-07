@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.1.1](https://github.com/visdomtech/schemachecker-go/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* adapt database provisioning to orcacommon v0.17.0 API ([#12](https://github.com/visdomtech/schemachecker-go/issues/12)) ([0fcf304](https://github.com/visdomtech/schemachecker-go/commit/0fcf304d2f6521d59335dbe85f559d93b3c96b0b))
+* update release please token ([836a14e](https://github.com/visdomtech/schemachecker-go/commit/836a14e4c8d0cb79db00c94a7126582b4ff58780))
+
 ## [1.1.0](https://github.com/visdomtech/schemachecker-go/compare/v1.0.1...v1.1.0) (2026-10-10)
 
 
