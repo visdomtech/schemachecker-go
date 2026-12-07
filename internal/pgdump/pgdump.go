@@ -185,6 +185,37 @@ var dumpBoilerplate = map[string]bool{
 	"SET row_security = off;":                                 true,
 }
 
+// dbEnvConfig holds the DB_* environment variables that configure database
+// provisioning. orcacommon no longer reads environment variables, so this
+// service owns the env mapping and passes a populated postgres.DBConfig.
+// Keep the fields in sync with postgres.DBConfig: a missing field silently
+// stays zero.
+type dbEnvConfig struct {
+	Host                    string `env:"HOST"                  envDefault:"localhost"`
+	Port                    int    `env:"PORT"                  envDefault:"5432"`
+	User                    string `env:"USER"`
+	Password                string `env:"PASSWORD"`
+	Name                    string `env:"NAME"`
+	CloudSQLInstance        string `env:"CLOUD_SQL_INSTANCE"`
+	MigrationSchema         string `env:"MIGRATION_SCHEMA"      envDefault:"public"`
+	DatabaseURLTemplate     string `env:"URL_TEMPLATE" envDefault:"postgres:tc://[username]:[password]@[host]:[port]/[database_name]"`
+	RebaselineLastMigration string `env:"REBASELINE_LAST_MIGRATION"`
+}
+
+func (c dbEnvConfig) postgresConfig() postgres.DBConfig {
+	return postgres.DBConfig{
+		Host:                    c.Host,
+		Port:                    c.Port,
+		User:                    c.User,
+		Password:                c.Password,
+		Name:                    c.Name,
+		CloudSQLInstance:        c.CloudSQLInstance,
+		MigrationSchema:         c.MigrationSchema,
+		DatabaseURLTemplate:     c.DatabaseURLTemplate,
+		RebaselineLastMigration: c.RebaselineLastMigration,
+	}
+}
+
 // ProvisionAndDump creates a testcontainer PostgreSQL, runs migrations from
 // migrationDir, and produces a pg_dump to outputFile.
 func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, schemaOnly bool) error {
@@ -193,13 +224,13 @@ func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, sche
 	}
 	key := fmt.Sprintf("schemachecker-%s", sanitizeKey(migrationDir))
 
-	var dbcfg postgres.DBConfig
+	var dbcfg dbEnvConfig
 	if err := env.ParseWithOptions(&dbcfg, env.Options{Prefix: "DB_"}); err != nil {
 		return fmt.Errorf("parse database config from environment: %w", err)
 	}
-	migrator := postgres.NewMigrator(os.DirFS(migrationDir), nil)
+	migrator := postgres.NewMigrator(os.DirFS(migrationDir))
 
-	pool, err := postgres.OpenPoolWithKey(ctx, dbcfg, migrator, key)
+	pool, err := postgres.OpenPoolWithKey(ctx, dbcfg.postgresConfig(), migrator, key)
 	if err != nil {
 		return fmt.Errorf("provision database: %w", err)
 	}

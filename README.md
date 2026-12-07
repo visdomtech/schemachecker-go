@@ -346,6 +346,11 @@ schemachecker dirdiff ./split-schema ./split-migrations
 |----------|---------|-------------|
 | `DUMP_DATA` | `check`, `validate`, `diff`, `dump` | When **unset** (default), dumps are schema-only (`pg_dump --schema-only`). Set to any value to include data in dumps. |
 | `DB_URL_TEMPLATE` | `check`, `validate`, `diff`, `dump` | Database URL template for orcacommon. Defaults to `postgres:tc://...` which provisions a testcontainer. Override to connect to an existing PostgreSQL instance. |
+| `DB_HOST`, `DB_PORT` | `check`, `validate`, `diff`, `dump` | Host and port for an existing database. Defaults `localhost` and `5432`; ignored by the default testcontainer template. |
+| `DB_USER`, `DB_PASSWORD`, `DB_NAME` | `check`, `validate`, `diff`, `dump` | Credentials and database name for an existing database. Ignored by the default testcontainer template, which uses fixed `test` credentials. |
+| `DB_CLOUD_SQL_INSTANCE` | `check`, `validate`, `diff`, `dump` | Cloud SQL instance (`project:region:instance`). When set, provisioning uses the Cloud SQL dialer instead of a URL. |
+| `DB_MIGRATION_SCHEMA` | `check`, `validate`, `diff`, `dump` | Schema Atlas migrations run in (`search_path`). Default `public`. |
+| `DB_REBASELINE_LAST_MIGRATION` | `check`, `validate`, `diff`, `dump` | Migration version that triggers orcacommon's guarded rebaseline. Unset (default) keeps normal migration behavior. |
 
 ## Exit Codes
 
