@@ -51,9 +51,20 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	// We don't need owner statements in the dump
 	args = append(args, "--no-owner")
 
-	// We never want flyway_schema_history / atlas_schema_revisions which is outside of our control
-	args = append(args, "--exclude-table=flyway_schema_history")
-	args = append(args, "--exclude-table=atlas_schema_revisions")
+	// Runtime bookkeeping tables of the migration runner are not part of the
+	// schema definition. Every pattern uses a schema wildcard, because an
+	// unqualified pg_dump pattern matches only tables on search_path, and the
+	// migration schema is configurable through DB_MIGRATION_SCHEMA. The
+	// revisions prefix covers atlas_schema_revisions, its rebaseline marker and
+	// the backup table that a rebaseline leaves behind.
+	exclusions := []string{
+		"*.flyway_schema_history",
+		"*.atlas_schema_revisions*",
+		"*.orcacommon_repeatable_migrations",
+	}
+	for _, pattern := range exclusions {
+		args = append(args, "--exclude-table="+pattern)
+	}
 
 	args = append(args, fmt.Sprintf("--username=%s", user))
 	args = append(args, fmt.Sprintf("--role=%s", user))
@@ -61,7 +72,7 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	args = append(args, fmt.Sprintf("--port=%s", port))
 	args = append(args, dbname)
 
-	slog.Debug("running pg_dump", "host", host, "port", port, "db", dbname)
+	slog.Info("running pg_dump", "host", host, "port", port, "db", dbname, "exclude_tables", exclusions)
 
 	outFile, err := os.Create(opts.OutputFile)
 	if err != nil {

@@ -42,6 +42,8 @@ Options:
 
 Validates that a schema definition (index file referencing SQL sources) produces the same database structure as a set of incremental migrations. Internally it merges the index into a single migration, dumps both schemas via PostgreSQL, splits them into per-object files, and diffs the results.
 
+The dumps exclude runtime migration bookkeeping tables, such as `orcacommon_repeatable_migrations`. Repeatable seed migrations therefore do not change the comparison.
+
 ```
 schemachecker check [schemaDefinitionIndex] [incrementalMigrations] [outputDirectory]
 ```
@@ -273,7 +275,7 @@ With `--split`, the directory produced has exactly the merged shape described in
 controls whether the dump carries rows, and therefore whether `DATA/` and
 `SEQUENCE_SET/` appear.
 
-The pg_dump is run with `--no-privileges` and `--no-owner`, and excludes `flyway_schema_history` and `atlas_schema_revisions` tables.
+The pg_dump command uses `--no-privileges` and `--no-owner`. It excludes `flyway_schema_history` and `orcacommon_repeatable_migrations`. It also excludes every `atlas_schema_revisions` table, which includes the rebaseline marker and the backup tables that a rebaseline leaves behind. All exclusions apply to every schema.
 
 **Exit codes:** `0` on success, `3` on provisioning, pg_dump or split/merge I/O failure, `99` on invalid arguments.
 
