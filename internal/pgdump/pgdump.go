@@ -51,12 +51,9 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	// We don't need owner statements in the dump
 	args = append(args, "--no-owner")
 
-	// We never want migration bookkeeping tables created by the migration runner:
-	// flyway_schema_history, atlas_schema_revisions, and orcacommon's repeatable
-	// tracking table. They are runtime state outside of the schema definition.
-	// The tracking table gets a schema wildcard: an unqualified pg_dump pattern
-	// matches only tables visible on search_path, which misses a migration schema
-	// such as DB_MIGRATION_SCHEMA=orca.
+	// Runtime bookkeeping tables of the migration runner are not part of the
+	// schema definition. The tracking table needs a schema wildcard, because an
+	// unqualified pattern matches only tables on search_path.
 	args = append(args, "--exclude-table=flyway_schema_history")
 	args = append(args, "--exclude-table=atlas_schema_revisions")
 	args = append(args, "--exclude-table=*.orcacommon_repeatable_migrations")
