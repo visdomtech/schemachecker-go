@@ -3,7 +3,7 @@ package pgdump
 import (
 	"os"
 	"path/filepath"
-	"sort"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -92,7 +92,7 @@ func TestStageVersionedMigrations(t *testing.T) {
 				t.Errorf("staged = source directory, want a temporary copy")
 			}
 
-			if got := sqlFiles(t, staged); !equalStrings(got, tt.wantSQL) {
+			if got := sqlFiles(t, staged); !slices.Equal(got, tt.wantSQL) {
 				t.Errorf("staged sql files = %v, want %v", got, tt.wantSQL)
 			}
 
@@ -134,7 +134,7 @@ func sqlFiles(t *testing.T, dir string) []string {
 			names = append(names, e.Name())
 		}
 	}
-	sort.Strings(names)
+	slices.Sort(names)
 	return names
 }
 
@@ -145,16 +145,4 @@ func readFile(t *testing.T, path string) string {
 		t.Fatal(err)
 	}
 	return string(data)
-}
-
-func equalStrings(got, want []string) bool {
-	if len(got) != len(want) {
-		return false
-	}
-	for i := range got {
-		if got[i] != want[i] {
-			return false
-		}
-	}
-	return true
 }
