@@ -51,9 +51,12 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	// We don't need owner statements in the dump
 	args = append(args, "--no-owner")
 
-	// We never want flyway_schema_history / atlas_schema_revisions which is outside of our control
+	// We never want migration bookkeeping tables created by the migration runner:
+	// flyway_schema_history, atlas_schema_revisions, and orcacommon's repeatable
+	// tracking table. They are runtime state outside of the schema definition.
 	args = append(args, "--exclude-table=flyway_schema_history")
 	args = append(args, "--exclude-table=atlas_schema_revisions")
+	args = append(args, "--exclude-table=orcacommon_repeatable_migrations")
 
 	args = append(args, fmt.Sprintf("--username=%s", user))
 	args = append(args, fmt.Sprintf("--role=%s", user))
