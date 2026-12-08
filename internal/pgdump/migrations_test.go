@@ -113,9 +113,9 @@ func TestStageVersionedMigrations(t *testing.T) {
 					t.Errorf("cleanup did not remove staged directory %q", staged)
 				}
 			}
-			for name := range tt.files {
-				if _, err := os.Stat(filepath.Join(src, name)); err != nil {
-					t.Errorf("source file %q was modified: %v", name, err)
+			for name, content := range tt.files {
+				if got := readFile(t, filepath.Join(src, name)); got != content {
+					t.Errorf("source file %q was modified: got %q, want %q", name, got, content)
 				}
 			}
 		})
