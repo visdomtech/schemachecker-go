@@ -52,10 +52,12 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	args = append(args, "--no-owner")
 
 	// Runtime bookkeeping tables of the migration runner are not part of the
-	// schema definition. The tracking table needs a schema wildcard, because an
-	// unqualified pattern matches only tables on search_path.
-	args = append(args, "--exclude-table=flyway_schema_history")
-	args = append(args, "--exclude-table=atlas_schema_revisions")
+	// schema definition. Every pattern uses a schema wildcard, because an
+	// unqualified pg_dump pattern matches only tables on search_path, and the
+	// migration schema is configurable through DB_MIGRATION_SCHEMA.
+	args = append(args, "--exclude-table=*.flyway_schema_history")
+	args = append(args, "--exclude-table=*.atlas_schema_revisions")
+	args = append(args, "--exclude-table=*.atlas_schema_revisions_rebaseline")
 	args = append(args, "--exclude-table=*.orcacommon_repeatable_migrations")
 
 	args = append(args, fmt.Sprintf("--username=%s", user))

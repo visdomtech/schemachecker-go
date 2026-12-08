@@ -275,7 +275,7 @@ With `--split`, the directory produced has exactly the merged shape described in
 controls whether the dump carries rows, and therefore whether `DATA/` and
 `SEQUENCE_SET/` appear.
 
-The pg_dump command uses `--no-privileges` and `--no-owner`. It excludes the `flyway_schema_history`, `atlas_schema_revisions` and `orcacommon_repeatable_migrations` tables.
+The pg_dump command uses `--no-privileges` and `--no-owner`. It excludes the `flyway_schema_history`, `atlas_schema_revisions`, `atlas_schema_revisions_rebaseline` and `orcacommon_repeatable_migrations` tables in every schema.
 
 **Exit codes:** `0` on success, `3` on provisioning, pg_dump or split/merge I/O failure, `99` on invalid arguments.
 
