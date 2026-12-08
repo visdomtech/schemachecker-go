@@ -42,6 +42,8 @@ Options:
 
 Validates that a schema definition (index file referencing SQL sources) produces the same database structure as a set of incremental migrations. Internally it merges the index into a single migration, dumps both schemas via PostgreSQL, splits them into per-object files, and diffs the results.
 
+Schema-only runs do not apply `R__*.sql` repeatable migrations. These files carry seed data, not schema DDL, so running them would add rows and a runtime tracking table to a schema comparison. If a repeatable migration must define schema, convert it to a versioned migration.
+
 ```
 schemachecker check [schemaDefinitionIndex] [incrementalMigrations] [outputDirectory]
 ```
@@ -273,7 +275,7 @@ With `--split`, the directory produced has exactly the merged shape described in
 controls whether the dump carries rows, and therefore whether `DATA/` and
 `SEQUENCE_SET/` appear.
 
-The pg_dump is run with `--no-privileges` and `--no-owner`, and excludes `flyway_schema_history` and `atlas_schema_revisions` tables.
+The pg_dump is run with `--no-privileges` and `--no-owner`, and excludes `flyway_schema_history`, `atlas_schema_revisions` and `orcacommon_repeatable_migrations` tables. With `DUMP_DATA` set, the run applies `R__*.sql` repeatable migrations and exports their seeded rows. Without it, schema-only runs skip repeatables and therefore never create the tracking table.
 
 **Exit codes:** `0` on success, `3` on provisioning, pg_dump or split/merge I/O failure, `99` on invalid arguments.
 

@@ -44,7 +44,7 @@ internal/
   dirdiff/               Directory tree comparison with unified diff output
   merge/                 Index file parsing and SQL concatenation
   orphaned/              Index-to-filesystem consistency checking
-  pgdump/                PostgreSQL provisioning, migration execution, pg_dump invocation, post-processing
+  pgdump/                PostgreSQL provisioning, migration execution, pg_dump invocation, post-processing; schema-only runs stage a versioned-only copy, so `R__*.sql` repeatables never execute
   split/                 pg_dump SQL splitting into per-object files by schema/type; table-owned INDEX, TRIGGER, DEFAULT and FK_CONSTRAINT SQL is merged into the TABLE file, and index.txt is pruned to match
 ```
 

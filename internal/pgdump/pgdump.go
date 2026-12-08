@@ -54,6 +54,8 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	// We never want flyway_schema_history / atlas_schema_revisions which is outside of our control
 	args = append(args, "--exclude-table=flyway_schema_history")
 	args = append(args, "--exclude-table=atlas_schema_revisions")
+	// Runtime table created by orcacommon when it applies repeatable migrations
+	args = append(args, "--exclude-table=orcacommon_repeatable_migrations")
 
 	args = append(args, fmt.Sprintf("--username=%s", user))
 	args = append(args, fmt.Sprintf("--role=%s", user))
@@ -218,16 +220,34 @@ func (c dbEnvConfig) postgresConfig() postgres.DBConfig {
 
 // ProvisionAndDump creates a testcontainer PostgreSQL, runs migrations from
 // migrationDir, and produces a pg_dump to outputFile.
+//
+// Schema-only dumps skip R__*.sql repeatable migrations: they carry seed data,
+// not schema DDL. A repeatable that needs DDL must become a versioned migration.
 func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, schemaOnly bool) error {
 	if strings.TrimSpace(migrationDir) == "" {
 		return fmt.Errorf("migrationDir must not be empty")
 	}
+	// The pool cache key must stay stable across staging, which uses a
+	// fresh temporary directory on every call.
 	key := fmt.Sprintf("schemachecker-%s", sanitizeKey(migrationDir))
 
 	var dbcfg dbEnvConfig
 	if err := env.ParseWithOptions(&dbcfg, env.Options{Prefix: "DB_"}); err != nil {
 		return fmt.Errorf("parse database config from environment: %w", err)
 	}
+
+	if schemaOnly {
+		staged, skipped, cleanup, err := stageVersionedMigrations(migrationDir)
+		if err != nil {
+			return fmt.Errorf("stage versioned migrations: %w", err)
+		}
+		defer cleanup()
+		if skipped > 0 {
+			fmt.Printf("Skipping %d repeatable migration(s) for schema dump [%s]\n", skipped, migrationDir)
+		}
+		migrationDir = staged
+	}
+
 	migrator := postgres.NewMigrator(os.DirFS(migrationDir))
 
 	pool, err := postgres.OpenPoolWithKey(ctx, dbcfg.postgresConfig(), migrator, key)
