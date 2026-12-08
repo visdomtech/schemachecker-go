@@ -57,9 +57,14 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	// migration schema is configurable through DB_MIGRATION_SCHEMA. The
 	// revisions prefix covers atlas_schema_revisions, its rebaseline marker and
 	// the backup table that a rebaseline leaves behind.
-	args = append(args, "--exclude-table=*.flyway_schema_history")
-	args = append(args, "--exclude-table=*.atlas_schema_revisions*")
-	args = append(args, "--exclude-table=*.orcacommon_repeatable_migrations")
+	exclusions := []string{
+		"*.flyway_schema_history",
+		"*.atlas_schema_revisions*",
+		"*.orcacommon_repeatable_migrations",
+	}
+	for _, pattern := range exclusions {
+		args = append(args, "--exclude-table="+pattern)
+	}
 
 	args = append(args, fmt.Sprintf("--username=%s", user))
 	args = append(args, fmt.Sprintf("--role=%s", user))
@@ -67,7 +72,7 @@ func DumpFromPool(ctx context.Context, pool *pgxpool.Pool, opts Options) error {
 	args = append(args, fmt.Sprintf("--port=%s", port))
 	args = append(args, dbname)
 
-	slog.Debug("running pg_dump", "host", host, "port", port, "db", dbname)
+	slog.Info("running pg_dump", "host", host, "port", port, "db", dbname, "exclude_tables", exclusions)
 
 	outFile, err := os.Create(opts.OutputFile)
 	if err != nil {
