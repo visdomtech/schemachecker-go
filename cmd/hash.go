@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"path/filepath"
 
 	"github.com/visdomtech/schemachecker-go/internal/checkererror"
 	"github.com/visdomtech/schemachecker-go/internal/pgdump"
@@ -22,6 +23,6 @@ func RunHash(args []string) error {
 		return checkererror.Wrap(checkererror.ExitInfra, err, "write atlas checksum: %s", err)
 	}
 
-	fmt.Printf("Wrote %s/atlas.sum\n", migrations)
+	fmt.Printf("Wrote %s\n", filepath.Join(migrations, "atlas.sum"))
 	return nil
 }

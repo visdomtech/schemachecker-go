@@ -55,6 +55,8 @@ schemachecker check [schemaDefinitionIndex] [incrementalMigrations] [outputDirec
 | `incrementalMigrations` | Path to the directory containing incremental migration SQL files (Atlas naming convention: `{version}_{description}.sql`). |
 | `outputDirectory` | Path where intermediate and output files are written (merged migration, dumps, split directories). Created if it does not exist. |
 
+Like `dump`, this command writes `atlas.sum` when `incrementalMigrations` has none; an existing checksum is never rewritten.
+
 **Exit codes:** `0` if schemas match, `1` if they differ, `99` on invalid arguments.
 
 **Example:**
@@ -78,6 +80,8 @@ schemachecker validate [schemaDefinitionMigrations] [incrementalMigrations] [out
 | `schemaDefinitionMigrations` | Path to the directory containing schema definition migration SQL files. |
 | `incrementalMigrations` | Path to the directory containing incremental migration SQL files. |
 | `outputDirectory` | Path where the two dump files (`schemaDefinitionMigrations.sql` and `incrementalMigrations.sql`) are written. Created if it does not exist. |
+
+Like `dump`, this command writes `atlas.sum` when either migration directory has none; existing checksums are never rewritten.
 
 **Exit codes:** `0` if schemas are identical, `1` if they differ, `99` on invalid arguments.
 
@@ -308,7 +312,7 @@ schemachecker hash [migrations]
 |-----------|-------------|
 | `migrations` | Path to the migration directory to hash. Every top-level `*.sql` file is included, sorted by name. |
 
-`atlas:sum ignore` directives are not honored — files carrying one are hashed like any other file.
+`atlas:sum ignore` directives are honored: files carrying one are skipped, matching `atlas migrate hash`.
 
 **Exit codes:** `0` on success, `3` on I/O failure, `99` on invalid arguments.
 
@@ -333,6 +337,8 @@ schemachecker diff [migrationsDir] [baselineFile] [outputDir]
 | `migrationsDir` | Path to the directory containing incremental migration SQL files. |
 | `baselineFile` | Path to the baseline SQL file to compare against. |
 | `outputDir` | Path where intermediate and output files are written. Created if it does not exist. |
+
+Like `dump`, this command writes `atlas.sum` when `migrationsDir` has none; an existing checksum is never rewritten.
 
 **Exit codes:** `0` if schemas match, `1` if they differ, `99` on invalid arguments.
 

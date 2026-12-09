@@ -3,6 +3,7 @@ module github.com/visdomtech/schemachecker-go
 go 1.26.5
 
 require (
+	ariga.io/atlas v1.2.2
 	github.com/caarlos0/env/v11 v11.4.1
 	github.com/jackc/pgx/v5 v5.10.0
 	github.com/pmezard/go-difflib v1.0.0
@@ -10,7 +11,6 @@ require (
 )
 
 require (
-	ariga.io/atlas v1.2.2 // indirect
 	cloud.google.com/go/auth v0.24.1-0.20261001053825-dbc26066f70a // indirect
 	cloud.google.com/go/auth/oauth2adapt v0.3.0 // indirect
 	cloud.google.com/go/cloudsqlconn v1.22.0 // indirect
