@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.3](https://github.com/visdomtech/schemachecker-go/compare/v1.1.2...v1.1.3) (2026-12-09)
+
+
+### Bug Fixes
+
+* provision atlas.sum for migration directories without one ([#17](https://github.com/visdomtech/schemachecker-go/issues/17)) ([ce8dd2d](https://github.com/visdomtech/schemachecker-go/commit/ce8dd2d135a4521eb273190589b6014b3466b293))
+
 ## [1.1.2](https://github.com/visdomtech/schemachecker-go/compare/v1.1.1...v1.1.2) (2026-12-08)
 
 
