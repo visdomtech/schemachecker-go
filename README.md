@@ -310,7 +310,7 @@ schemachecker hash [migrations]
 
 | Parameter | Description |
 |-----------|-------------|
-| `migrations` | Path to the migration directory to hash. Every top-level `*.sql` file is included, sorted by name. |
+| `migrations` | Path to the migration directory to hash. Every top-level `*.sql` file is included, sorted by name, except files that carry an `atlas:sum ignore` directive. |
 
 `atlas:sum ignore` directives are honored: files carrying one are skipped, matching `atlas migrate hash`.
 
