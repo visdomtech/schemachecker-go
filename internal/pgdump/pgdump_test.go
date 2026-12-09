@@ -217,13 +217,13 @@ func TestWriteAtlasSum(t *testing.T) {
 	}
 }
 
-func TestWriteAtlasSum_SkipsExistingSum(t *testing.T) {
+func TestWriteAtlasSum_OverwritesExistingSum(t *testing.T) {
 	tmpDir := t.TempDir()
 
 	if err := os.WriteFile(filepath.Join(tmpDir, "V1.0.0__a.sql"), []byte("SELECT 1;"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	// Pre-existing atlas.sum should be ignored
+	// Pre-existing atlas.sum must be replaced
 	if err := os.WriteFile(filepath.Join(tmpDir, "atlas.sum"), []byte("stale"), 0o644); err != nil {
 		t.Fatal(err)
 	}

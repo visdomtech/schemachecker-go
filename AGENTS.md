@@ -38,13 +38,14 @@ cmd/                     Subcommand handlers (one file per command) + shared uti
   merge.go               RunMerge — concatenate index-referenced SQL files
   orphaned.go            RunOrphaned — check index vs filesystem consistency
   dump.go                RunDump — provision DB, run migrations, pg_dump
+  hash.go                RunHash — write the directory's atlas.sum checksum file
   dirdiff.go             RunDirDiff — compare two split directories
 internal/
   checkererror/          Typed error with exit codes (ExitDiff=1, ExitInfra=3, ExitUsage=99)
   dirdiff/               Directory tree comparison with unified diff output
   merge/                 Index file parsing and SQL concatenation
   orphaned/              Index-to-filesystem consistency checking
-  pgdump/                PostgreSQL provisioning, migration execution, pg_dump invocation, post-processing
+  pgdump/                PostgreSQL provisioning, migration execution, pg_dump invocation, post-processing, atlas.sum provisioning for directories without one
   split/                 pg_dump SQL splitting into per-object files by schema/type; table-owned INDEX, TRIGGER, DEFAULT and FK_CONSTRAINT SQL is merged into the TABLE file, and index.txt is pruned to match
 ```
 

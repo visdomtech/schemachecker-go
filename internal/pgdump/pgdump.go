@@ -5,17 +5,16 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"crypto/sha256"
-	"encoding/base64"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/exec"
 	"path/filepath"
-	"sort"
 	"strings"
 
+	"ariga.io/atlas/sql/migrate"
 	"github.com/caarlos0/env/v11"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/visdomtech/orcacommon/postgres"
@@ -233,6 +232,11 @@ func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, sche
 	if strings.TrimSpace(migrationDir) == "" {
 		return fmt.Errorf("migrationDir must not be empty")
 	}
+	// Atlas refuses to apply a migration directory with no checksum file, so
+	// provision one when the caller staged a chain or built one on the fly.
+	if err := ensureAtlasSum(migrationDir); err != nil {
+		return fmt.Errorf("prepare migration directory: %w", err)
+	}
 	key := fmt.Sprintf("schemachecker-%s", sanitizeKey(migrationDir))
 
 	var dbcfg dbEnvConfig
@@ -254,62 +258,42 @@ func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, sche
 	})
 }
 
-// WriteAtlasSum generates an atlas.sum checksum file in dir.
-// Atlas requires this file to validate the integrity of the migration directory.
-//
-// The hash algorithm (from ariga.io/atlas/sql/migrate):
-//   - Per-file hashes are cumulative: each file's hash includes all previous
-//     filenames + contents plus its own, fed into a rolling SHA-256.
-//   - The summary hash is SHA-256 over the concatenation of all (name + hash) pairs.
-//
-// Output format:
-//
-//	Line 1:       h1:<base64-summary>          (summary)
-//	Lines 2..N:   <filename> h1:<base64-hash>  (per-file cumulative hash)
+// atlasSumFile is the name of Atlas's migration directory checksum file.
+const atlasSumFile = "atlas.sum"
+
+// WriteAtlasSum writes dir's atlas.sum, replacing any existing file. It
+// delegates to Atlas's checksum routine, so the bytes match
+// `atlas migrate hash --dir`, including `atlas:sum ignore` handling.
 func WriteAtlasSum(dir string) error {
-	entries, err := os.ReadDir(dir)
+	d, err := migrate.NewLocalDir(dir)
 	if err != nil {
-		return fmt.Errorf("read migration directory: %w", err)
+		return fmt.Errorf("open migration directory: %w", err)
 	}
-
-	// Collect only .sql files (Atlas only considers *.sql), skip atlas.sum
-	var sqlFiles []string
-	for _, e := range entries {
-		if e.IsDir() || filepath.Ext(e.Name()) != ".sql" {
-			continue
-		}
-		sqlFiles = append(sqlFiles, e.Name())
+	sum, err := d.Checksum()
+	if err != nil {
+		return fmt.Errorf("checksum migration directory: %w", err)
 	}
-	sort.Strings(sqlFiles)
-
-	// Build cumulative per-file hashes (matching Atlas NewHashFile)
-	type entry struct{ name, hash string }
-	var fileEntries []entry
-	h := sha256.New()
-	for _, name := range sqlFiles {
-		data, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
-			return fmt.Errorf("read migration file %s: %w", name, err)
-		}
-		h.Write([]byte(name))
-		h.Write(data)
-		fileEntries = append(fileEntries, entry{name, base64.StdEncoding.EncodeToString(h.Sum(nil))})
+	b, err := sum.MarshalText()
+	if err != nil {
+		return fmt.Errorf("encode %s: %w", atlasSumFile, err)
 	}
+	return os.WriteFile(filepath.Join(dir, atlasSumFile), b, 0o644)
+}
 
-	// Summary: SHA-256 over concatenation of all (name + hash) pairs
-	sum := sha256.New()
-	for _, e := range fileEntries {
-		sum.Write([]byte(e.name))
-		sum.Write([]byte(e.hash))
+// ensureAtlasSum writes atlas.sum only when the directory has none. An existing
+// file is left alone so Atlas still rejects a stale chain: rewriting it here
+// would hide a missing `atlas migrate hash`.
+func ensureAtlasSum(dir string) error {
+	sumPath := filepath.Join(dir, atlasSumFile)
+	_, err := os.Stat(sumPath)
+	switch {
+	case err == nil:
+		return nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("stat %s: %w", sumPath, err)
 	}
-
-	var out strings.Builder
-	fmt.Fprintf(&out, "h1:%s\n", base64.StdEncoding.EncodeToString(sum.Sum(nil)))
-	for _, e := range fileEntries {
-		fmt.Fprintf(&out, "%s h1:%s\n", e.name, e.hash)
-	}
-
-	return os.WriteFile(filepath.Join(dir, "atlas.sum"), []byte(out.String()), 0o644)
+	slog.Info("creating migration checksum", "path", sumPath)
+	return WriteAtlasSum(dir)
 }
 
 func sanitizeKey(s string) string {
