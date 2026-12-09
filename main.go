@@ -48,6 +48,8 @@ func main() {
 		err = cmd.RunDiff(args)
 	case "dump":
 		err = cmd.RunDump(args)
+	case "hash":
+		err = cmd.RunHash(args)
 	default:
 		fmt.Fprintf(os.Stderr, "Unknown command %s\n", args[0])
 		cmd.PrintUsage()

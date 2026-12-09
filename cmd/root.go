@@ -17,6 +17,7 @@ Where command:
     - merge
     - orphaned
     - dump
+    - hash
     - diff
     - dirdiff
 Options:

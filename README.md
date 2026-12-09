@@ -28,6 +28,7 @@ Where command:
     - merge
     - orphaned
     - dump
+    - hash
     - diff
     - dirdiff
 Options:
@@ -277,6 +278,11 @@ controls whether the dump carries rows, and therefore whether `DATA/` and
 
 The pg_dump command uses `--no-privileges` and `--no-owner`. It excludes `flyway_schema_history` and `orcacommon_repeatable_migrations`. It also excludes every `atlas_schema_revisions` table, which includes the rebaseline marker and the backup tables that a rebaseline leaves behind. All exclusions apply to every schema.
 
+Atlas refuses to apply a migration directory that has no `atlas.sum`. When the directory
+has none, `dump` writes one before provisioning (the same bytes `atlas migrate hash` would
+produce). An existing file is left untouched and validated, so a stale checksum still fails
+with `checksum mismatch` instead of being silently regenerated.
+
 **Exit codes:** `0` on success, `3` on provisioning, pg_dump or split/merge I/O failure, `99` on invalid arguments.
 
 **Example:**
@@ -286,6 +292,30 @@ schemachecker dump ./migrations ./build/schema.sql
 
 # same dump, as a merged per-object tree instead of one file
 schemachecker dump ./migrations ./build/split-output --split
+```
+
+---
+
+### `hash`
+
+Writes the directory's `atlas.sum` in Atlas's checksum format, replacing any existing file. Equivalent to `atlas migrate hash --dir`; it keeps the CLI out of the migration workflow.
+
+```
+schemachecker hash [migrations]
+```
+
+| Parameter | Description |
+|-----------|-------------|
+| `migrations` | Path to the migration directory to hash. Every top-level `*.sql` file is included, sorted by name. |
+
+`atlas:sum ignore` directives are not honored — files carrying one are hashed like any other file.
+
+**Exit codes:** `0` on success, `3` on I/O failure, `99` on invalid arguments.
+
+**Example:**
+
+```sh
+schemachecker hash ./migrations
 ```
 
 ---
