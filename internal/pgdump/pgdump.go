@@ -9,6 +9,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log/slog"
 	"os"
 	"os/exec"
@@ -233,6 +234,11 @@ func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, sche
 	if strings.TrimSpace(migrationDir) == "" {
 		return fmt.Errorf("migrationDir must not be empty")
 	}
+	// Atlas refuses to apply a migration directory with no checksum file, so
+	// provision one when the caller staged a chain or built one on the fly.
+	if err := EnsureAtlasSum(migrationDir); err != nil {
+		return fmt.Errorf("prepare migration directory: %w", err)
+	}
 	key := fmt.Sprintf("schemachecker-%s", sanitizeKey(migrationDir))
 
 	var dbcfg dbEnvConfig
@@ -253,6 +259,9 @@ func ProvisionAndDump(ctx context.Context, migrationDir, outputFile string, sche
 		OutputFile: outputFile,
 	})
 }
+
+// atlasSumFile is the name of Atlas's migration directory checksum file.
+const atlasSumFile = "atlas.sum"
 
 // WriteAtlasSum generates an atlas.sum checksum file in dir.
 // Atlas requires this file to validate the integrity of the migration directory.
@@ -309,7 +318,21 @@ func WriteAtlasSum(dir string) error {
 		fmt.Fprintf(&out, "%s h1:%s\n", e.name, e.hash)
 	}
 
-	return os.WriteFile(filepath.Join(dir, "atlas.sum"), []byte(out.String()), 0o644)
+	return os.WriteFile(filepath.Join(dir, atlasSumFile), []byte(out.String()), 0o644)
+}
+
+// EnsureAtlasSum writes atlas.sum only when the directory has none. An existing
+// file is left alone so Atlas still rejects a stale chain: rewriting it here
+// would hide a missing `atlas migrate hash`.
+func EnsureAtlasSum(dir string) error {
+	_, err := os.Stat(filepath.Join(dir, atlasSumFile))
+	switch {
+	case err == nil:
+		return nil
+	case !errors.Is(err, fs.ErrNotExist):
+		return fmt.Errorf("stat %s: %w", atlasSumFile, err)
+	}
+	return WriteAtlasSum(dir)
 }
 
 func sanitizeKey(s string) string {

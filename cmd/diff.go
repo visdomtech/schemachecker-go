@@ -49,10 +49,6 @@ func RunDiff(args []string) error {
 	if err := appendSearchPathRestore(baselineMigrationFile); err != nil {
 		return checkererror.Wrap(checkererror.ExitInfra, err, "append search_path restore: %s", err)
 	}
-	// Atlas requires a checksum file to validate the migration directory
-	if err := pgdump.WriteAtlasSum(baselineMigrationFolder); err != nil {
-		return checkererror.Wrap(checkererror.ExitInfra, err, "write atlas checksum: %s", err)
-	}
 
 	// NOTE: ProvisionAndDump provisions a separate PostgreSQL testcontainer per call
 	// (keyed by migration directory). Both containers run concurrently until process exit.
